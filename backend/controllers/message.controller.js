@@ -1,0 +1,30 @@
+const Message = require("../models/message.model");
+
+// Send a message
+exports.sendMessage = async (req, res) => {
+  const { receiverId, content } = req.body;
+  const senderId = req.user.id;
+
+  const message = new Message({
+    sender: senderId,
+    receiver: receiverId,
+    content,
+  });
+
+  await message.save();
+  res.status(201).json({ message: "Message sent", message });
+};
+
+// Get messages between two users
+exports.getMessages = async (req, res) => {
+  const { userId } = req.params;
+
+  const messages = await Message.find({
+    $or: [
+      { sender: req.user.id, receiver: userId },
+      { sender: userId, receiver: req.user.id },
+    ],
+  }).sort({ createdAt: 1 }); 
+
+  res.json(messages);
+};
