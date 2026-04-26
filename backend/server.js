@@ -1,13 +1,17 @@
+require("dotenv").config();
+
+// Core dependencies
 const express = require("express");
+const http = require("http");
+const path = require("path");
 const mongoose = require("mongoose");
+
+// Middleware dependencies
 const bodyParser = require("body-parser");
 const cors = require("cors");
-const http = require("http");
 const socketIo = require("socket.io");
-require("dotenv").config();
-const path = require("path");
 
-// Import Routes
+// Route imports
 const userRoute = require("./routers/user.router");
 const messageRoute = require("./routers/message.router");
 const jobRoute = require("./routers/job.router");
@@ -18,15 +22,15 @@ const consultantRoute = require("./routers/consultant.router");
 const consultantbookingRoute = require("./routers/consultantbooking.router");
 const postRoute = require("./routers/post.router");
 
-// Import the Message model for saving messages to the database
+// Model imports
 const Message = require("./models/message.model");
 
-// App Config
+// Express and Socket.io configuration
 const app = express();
-const server = http.createServer(app); // Using HTTP server to integrate with Socket.io
+const server = http.createServer(app);
 const io = socketIo(server, {
   cors: {
-    origin: "http://localhost:5173", // Allow the frontend to connect to the backend
+    origin: "http://localhost:5173",
     methods: ["GET", "POST"],
     allowedHeaders: ["Content-Type"],
     credentials: true,
@@ -34,22 +38,19 @@ const io = socketIo(server, {
 });
 
 const PORT = process.env.PORT || 5000;
-
-// MongoDB Connection
 const URI = process.env.MONGO_URI;
+// MongoDB Connection
 mongoose
   .connect(URI, { dbName: "mydatabase" })
   .then(() => console.log("✅ Database is connected"))
   .catch((err) => console.error("❌ Database connection error:", err));
 
-// Middleware
+// Middleware Setup
 app.use(cors());
 app.use(bodyParser.json());
-
-// Serve static files from the 'uploads' folder
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
-// Routes
+// Routes Setup
 app.use("/api/users", userRoute);
 app.use("/api/messages", messageRoute);
 app.use("/api/jobs", jobRoute);
@@ -60,38 +61,37 @@ app.use("/api/consultants", consultantRoute);
 app.use("/api/consultantbooking", consultantbookingRoute);
 app.use("/api/posts", postRoute);
 
-// Socket.io connection and messaging
+// Socket.io Connection Handler
 io.on("connection", (socket) => {
   console.log("A user connected");
 
-  // Listening for the 'sendMessage' event from the client
+  // Handle incoming message events
   socket.on("sendMessage", async (data) => {
-    // Save the message to the database
     const { sender, receiver, content } = data;
     try {
+      // Create and save new message to database
       const newMessage = new Message({
         sender,
         receiver,
         content,
       });
-      await newMessage.save(); // Save the message to the database
-
+      await newMessage.save();
       console.log("Message saved to the database:", newMessage);
 
-      // Emit the message to all connected clients
-      io.emit("receiveMessage", newMessage); // Broadcast the message to all connected clients
+      // Broadcast message to all connected clients
+      io.emit("receiveMessage", newMessage);
     } catch (err) {
       console.error("Error saving message:", err);
     }
   });
 
-  // When a user disconnects
+  // Handle user disconnection
   socket.on("disconnect", () => {
     console.log("A user disconnected");
   });
 });
 
-// Server startup
+// Start Server
 server.listen(PORT, () => {
   console.log(`🚀 Server running on http://localhost:${PORT}`);
 });
