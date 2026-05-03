@@ -48,6 +48,7 @@ const FriendRequests = () => {
         icon: "success",
         confirmButtonText: "Great",
       });
+      setFriendRequests((prev) => prev.filter((request) => request._id !== friendId));
     } catch (err) {
       // Show SweetAlert error notification
       Swal.fire({
@@ -74,9 +75,9 @@ const FriendRequests = () => {
   };
 
   return (
-    <div className="flex flex-col mb-8 bg-slate-200 p-6 rounded-lg shadow-md">
+    <div className="mb-8 flex flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-md dark:border-slate-700 dark:bg-slate-800">
       <div className="flex  justify-between">
-        <h2 className="text-3xl font-bold text-orange-500 mb-6">
+        <h2 className="mb-6 text-3xl font-bold text-orange-500">
           Available Friend Requests
         </h2>
         <div>
@@ -92,7 +93,7 @@ const FriendRequests = () => {
       {error && <p className="text-red-500 mb-4">{error}</p>}
 
       {friendRequests.length === 0 ? (
-        <p className="text-gray-500">No pending friend requests</p>
+        <p className="text-gray-500 dark:text-slate-300">No pending friend requests</p>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {friendRequests.map((user) => {

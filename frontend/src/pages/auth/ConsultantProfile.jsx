@@ -3,12 +3,15 @@ import axios from "axios";
 import Swal from "sweetalert2";
 import Loading from "../../components/public/Loading";
 import DashboardLayout from "../../components/dashboard/DashboardLayout";
+import { onlyNumbers } from "../../utils/numberValidation";
 
 const ConsultantProfile = () => {
-  // State for consultant details (non-editable: name, email, phone)
+  // State for consultant details
   const [consultantDetails, setConsultantDetails] = useState(null);
   
   // Editable fields
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
   const [specialization, setSpecialization] = useState("");
   const [bio, setBio] = useState("");
   const [fee, setFee] = useState("");
@@ -18,6 +21,7 @@ const ConsultantProfile = () => {
   const [profilePicture, setProfilePicture] = useState("");
   const [newPhotoFile, setNewPhotoFile] = useState(null);
   
+  const [initialLoading, setInitialLoading] = useState(true);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   
@@ -29,26 +33,48 @@ const ConsultantProfile = () => {
       ? JSON.parse(localStorage.getItem("user"))
       : null;
       
-    if (token && storedConsultant && storedConsultant.roleType === "Consultant") {
-      axios
-        .get(`${import.meta.env.VITE_API_BASE_URL}consultants/${storedConsultant._id}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-        .then((res) => {
-          const data = res.data.consultant; // assuming response is { consultant: { ... } }
-          setConsultantDetails(data);
-          // Pre-fill editable fields
-          setSpecialization(data.specialization || "");
-          setBio(data.bio || "");
-          setFee(data.fee || "");
-          setAvailability(data.availability);
-          setProfilePicture(data.profilePicture || "");
-        })
-        .catch((error) => {
-          console.error("Error fetching consultant details:", error);
-          setMessage("Error fetching consultant details");
-        });
+    if (!token || !storedConsultant || storedConsultant.roleType !== "Consultant") {
+      setMessage("Please sign in as a consultant to update your profile.");
+      setInitialLoading(false);
+      return;
     }
+
+    axios
+      .get(`${import.meta.env.VITE_API_BASE_URL}consultants/me`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      .then((res) => {
+        const data = res.data.consultant;
+        setConsultantDetails(data);
+        // Pre-fill editable fields
+        setName(data.name || "");
+        setPhone(onlyNumbers(data.phone || ""));
+        setSpecialization(data.specialization || "");
+        setBio(data.bio || "");
+        setFee(data.fee || "");
+        setAvailability(data.availability ?? true);
+        setProfilePicture(data.profilePicture || "");
+        localStorage.setItem(
+          "user",
+          JSON.stringify({
+            ...storedConsultant,
+            _id: data._id,
+            fullName: data.name,
+            email: data.email,
+            roleType: "Consultant",
+          })
+        );
+      })
+      .catch((error) => {
+        console.error("Error fetching consultant details:", error);
+        setMessage(
+          error.response?.data?.message ||
+            "Error fetching consultant details. Please sign in again as a consultant."
+        );
+      })
+      .finally(() => {
+        setInitialLoading(false);
+      });
   }, []);
   
   // Handle file input change for new profile picture
@@ -68,6 +94,8 @@ const ConsultantProfile = () => {
     const token = localStorage.getItem("token");
     // Prepare form data with only editable fields
     const formData = new FormData();
+    formData.append("name", name);
+    formData.append("phone", phone);
     formData.append("specialization", specialization);
     formData.append("bio", bio);
     formData.append("fee", fee);
@@ -99,6 +127,18 @@ const ConsultantProfile = () => {
         });
         // Optionally, update state with latest details:
         setConsultantDetails(response.data.consultant);
+        const storedUser = localStorage.getItem("user")
+          ? JSON.parse(localStorage.getItem("user"))
+          : null;
+        if (storedUser) {
+          localStorage.setItem(
+            "user",
+            JSON.stringify({
+              ...storedUser,
+              fullName: response.data.consultant.name,
+            })
+          );
+        }
       }
     } catch (error) {
       console.error("Error updating consultant details:", error);
@@ -115,10 +155,20 @@ const ConsultantProfile = () => {
     }
   };
   
-  if (!consultantDetails) {
+  if (initialLoading) {
     return (
       <DashboardLayout>
         <Loading />
+      </DashboardLayout>
+    );
+  }
+
+  if (!consultantDetails) {
+    return (
+      <DashboardLayout>
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-center text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
+          {message}
+        </div>
       </DashboardLayout>
     );
   }
@@ -134,7 +184,7 @@ const ConsultantProfile = () => {
       
       <form onSubmit={handleSubmit} className="w-full">
         <div className="flex flex-col md:flex-row gap-6">
-          {/* Left Column: Non-editable Fields */}
+          {/* Left Column */}
           <div className="flex flex-col w-full">
             <div className="mb-4">
               <label
@@ -146,9 +196,11 @@ const ConsultantProfile = () => {
               <input
                 id="name"
                 type="text"
-                value={consultantDetails.name}
-                disabled
-                className="w-full mt-1 border border-gray-300 rounded-lg bg-gray-100 cursor-not-allowed"
+                placeholder="Enter Name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                className="w-full mt-1 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
             <div className="mb-4">
@@ -175,10 +227,14 @@ const ConsultantProfile = () => {
               </label>
               <input
                 id="phone"
-                type="text"
-                value={consultantDetails.phone}
-                disabled
-                className="w-full mt-1 border border-gray-300 rounded-lg bg-gray-100 cursor-not-allowed"
+                type="tel"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                placeholder="Enter Phone"
+                value={phone}
+                onChange={(e) => setPhone(onlyNumbers(e.target.value))}
+                required
+                className="w-full mt-1 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
             <div className="mb-4">

@@ -8,6 +8,10 @@ export default function Header() {
   const path = useLocation().pathname;
   const navigate = useNavigate();
   const roleType = JSON.parse(localStorage.getItem("user"))?.roleType;
+  const navLinkClass = (route) =>
+    `text-xl font-semibold ${
+      path === route ? "text-orange-600" : "text-slate-800 dark:text-slate-100"
+    }`;
 
   // Fetch details based on stored user data and roleType
   useEffect(() => {
@@ -22,9 +26,7 @@ export default function Header() {
           // Determine API endpoint based on roleType
           const url =
             storedUser.roleType === "Consultant"
-              ? `${import.meta.env.VITE_API_BASE_URL}consultants/${
-                  storedUser._id
-                }`
+              ? `${import.meta.env.VITE_API_BASE_URL}consultants/me`
               : `${import.meta.env.VITE_API_BASE_URL}users`;
 
           const response = await fetch(url, {
@@ -42,6 +44,16 @@ export default function Header() {
           // Otherwise, use the data directly.
           if (storedUser.roleType === "Consultant") {
             setCurrentUser(data.consultant);
+            localStorage.setItem(
+              "user",
+              JSON.stringify({
+                ...storedUser,
+                _id: data.consultant._id,
+                fullName: data.consultant.name,
+                email: data.consultant.email,
+                roleType: "Consultant",
+              })
+            );
           } else {
             setCurrentUser(data);
           }
@@ -63,10 +75,10 @@ export default function Header() {
   };
 
   return (
-    <Navbar className="bg-gray-200 shadow-lg">
+    <Navbar className="border-b border-[#ded2c2]/80 bg-[#f6efe6]/90 shadow-sm backdrop-blur-md dark:border-slate-700 dark:bg-slate-900/90">
       <div className="flex justify-center items-center gap-5">
         <img src={logo} className="h-12 lg:h-14" alt="Company Logo" />
-        <h1 className="text-orange-500 font-semibold text-3xl font-serif mt-1">
+        <h1 className="text-orange-600 font-semibold text-4xl font-serif mt-1">
           Job Wise
         </h1>
       </div>
@@ -102,14 +114,24 @@ export default function Header() {
                 {currentUser.email}
               </span>
             </Dropdown.Header>
-            <Dropdown.Item onClick={() => navigate("/dashboard/profile")}>
+            <Dropdown.Item
+              onClick={() =>
+                navigate(
+                  roleType === "Consultant"
+                    ? "/dashboard/consultant/profile"
+                    : "/dashboard/profile"
+                )
+              }
+            >
               My Profile
             </Dropdown.Item>
             <Dropdown.Item onClick={handleSignout}>Sign out</Dropdown.Item>
           </Dropdown>
         ) : (
-          <Link to="/sign-in">
-            <Button color="red">Sign In</Button>
+          <Link to={path === "/sign-in" ? "/sign-up" : "/sign-in"}>
+            <Button className="border border-orange-200 bg-[#fff7ed] text-orange-600 hover:bg-orange-500 hover:text-white focus:ring-orange-200 dark:border-orange-700 dark:bg-slate-800 dark:text-orange-300">
+              {path === "/sign-in" ? "Sign Up" : "Sign In"}
+            </Button>
           </Link>
         )}
         <Navbar.Toggle className="text-blue-600 hover:text-blue-800 focus:ring-blue-300" />
@@ -121,60 +143,53 @@ export default function Header() {
             <Navbar.Link
               active={path === "/"}
               as={"div"}
-              style={{ color: path === "/" ? "#FF5733" : "#000" }}
-              className="text-lg"
+              className={navLinkClass("/")}
             >
               <Link to="/">Home</Link>
             </Navbar.Link>
             <Navbar.Link
               active={path === "/about"}
               as={"div"}
-              style={{ color: path === "/about" ? "#FF5733" : "#000" }}
-              className="text-lg"
+              className={navLinkClass("/about")}
             >
               <Link to="/about">About</Link>
             </Navbar.Link>
             <Navbar.Link
               active={path === "/posts"}
               as={"div"}
-              style={{ color: path === "/posts" ? "#FF5733" : "#000" }}
-              className="text-lg"
+              className={navLinkClass("/posts")}
             >
               <Link to="/posts">Posts</Link>
             </Navbar.Link>
             <Navbar.Link
               active={path === "/courses"}
               as={"div"}
-              style={{ color: path === "/courses" ? "#FF5733" : "#000" }}
-              className="text-lg"
+              className={navLinkClass("/courses")}
             >
               <Link to="/courses">Course</Link>
             </Navbar.Link>
             <Navbar.Link
               active={path === "/jobs"}
               as={"div"}
-              style={{ color: path === "/jobs" ? "#FF5733" : "#000" }}
-              className="text-lg"
+              className={navLinkClass("/jobs")}
             >
               <Link to="/jobs">Jobs</Link>
             </Navbar.Link>
             <Navbar.Link
               active={path === "/consultants"}
               as={"div"}
-              style={{ color: path === "/consultants" ? "#FF5733" : "#000" }}
-              className="text-lg"
+              className={navLinkClass("/consultants")}
             >
               <Link to="/consultants">Consultants</Link>
             </Navbar.Link>
           </>
         )}
-        {roleType !== "Consultant" && (
+        {roleType === "User" && (
           <>
             <Navbar.Link
               active={path === "/friend-list"}
               as={"div"}
-              style={{ color: path === "/friend-list" ? "#FF5733" : "#000" }}
-              className="text-lg"
+              className={navLinkClass("/friend-list")}
             >
               <Link to="/friend-list">Friend List</Link>
             </Navbar.Link>

@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { TextInput, Label, Spinner, Textarea } from "flowbite-react";
 import Swal from "sweetalert2";
 import DashboardLayout from "../../components/dashboard/DashboardLayout";
+import { onlyNumbers } from "../../utils/numberValidation";
 
 export default function CreateConsultant() {
   // Added "password" field in formData
@@ -23,9 +24,14 @@ export default function CreateConsultant() {
 
   // Handle text input changes
   const handleChange = (e) => {
+    const value =
+      e.target.name === "phone"
+        ? onlyNumbers(e.target.value)
+        : e.target.value.trim();
+
     setFormData({
       ...formData,
-      [e.target.name]: e.target.value.trim(),
+      [e.target.name]: value,
     });
   };
 
@@ -165,12 +171,15 @@ export default function CreateConsultant() {
             <div className="mb-4">
               <Label value="Phone" className="text-black" />
               <TextInput
-                type="text"
+                type="tel"
                 placeholder="Enter Phone Number"
                 name="phone"
                 value={formData.phone}
                 onChange={handleChange}
                 required
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={15}
                 className="mt-1 w-full"
               />
             </div>

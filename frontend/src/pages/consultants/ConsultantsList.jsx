@@ -38,8 +38,8 @@ export default function ConsultantsList() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen container mx-auto p-4">
-      <h2 className="text-3xl mb-6 text-center mt-2 text-orange-500 font-bold">
+    <div className="flex flex-col min-h-screen container mx-auto px-4 py-8">
+      <h2 className="mb-8 text-center text-3xl font-extrabold tracking-wide text-orange-500 md:text-4xl">
         All Consultants
       </h2>
       {loading ? (
@@ -47,40 +47,42 @@ export default function ConsultantsList() {
           <Spinner size="xl" />
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 p-4">
+        <div className="grid grid-cols-1 gap-6 p-2 md:grid-cols-2 lg:grid-cols-3">
           {consultants.length > 0 ? (
             consultants.map((consultant) => (
               <Card
                 key={consultant._id}
-                className="bg-white shadow-md hover:shadow-lg transition-shadow duration-300"
+                className="border border-gray-200 bg-white shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-slate-600 dark:bg-slate-800"
               >
-                <div className="flex justify-center mb-2">
-                  <img
-                    src={
-                      consultant.profilePicture ||
-                      "https://via.placeholder.com/150"
-                    }
-                    alt="Consultant Profile"
-                    className="w-auto h-40 rounded-lg object-contain"
-                  />
+                <div className="mb-6 flex justify-center">
+                  <div className="rounded-full bg-gradient-to-br from-orange-400 via-red-500 to-amber-300 p-[3px] shadow-xl shadow-orange-900/20">
+                    <img
+                      src={
+                        consultant.profilePicture ||
+                        "https://via.placeholder.com/150"
+                      }
+                      alt="Consultant Profile"
+                      className="h-40 w-40 rounded-full border-4 border-white object-cover dark:border-slate-900"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <h5 className="text-xl font-semibold text-gray-800">
+                <div className="space-y-1 text-center">
+                  <h5 className="text-2xl font-bold text-gray-900 dark:text-white">
                     {consultant.name}
                   </h5>
-                  <p className="text-sm text-gray-500">
-                    {consultant.specialization}
+                  <p className="text-base font-medium text-gray-600 dark:text-slate-200">
+                    {consultant.specialization || "Specialization pending"}
                   </p>
-                  <p className="text-sm text-gray-600">
-                    Fee: ${consultant.fee}
+                  <p className="text-base text-gray-600 dark:text-slate-300">
+                    Fee: ${consultant.fee || 0}
                   </p>
-                  <p className="text-sm text-gray-600">
+                  <p className="text-base text-gray-600 dark:text-slate-300">
                     {consultant.availability ? "Available" : "Not Available"}
                   </p>
                 </div>
                 <Button
                   onClick={() => handleConsultantClick(consultant._id)}
-                  className="w-full bg-orange-500 text-white hover:bg-orange-600"
+                  className="mt-4 w-full bg-orange-500 text-base font-semibold text-white hover:bg-orange-600"
                 >
                   View Details
                 </Button>

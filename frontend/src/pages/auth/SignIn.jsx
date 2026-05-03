@@ -1,24 +1,27 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Alert, Label, Spinner, TextInput } from "flowbite-react";
+import { Spinner } from "flowbite-react";
 import axios from "axios";
 import Swal from "sweetalert2";
 import logo from "../../assets/public/logo.png";
-import background from "../../assets/public/background.png";
 
 export default function SignIn() {
-  // Include a role property; default to "User"
-  const [formData, setFormData] = useState({ email: "", password: "", role: "User" });
+  const [formData, setFormData] = useState({
+    email: "",
+    password: "",
+    role: "User",
+  });
+
   const [loading, setLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState(null);
   const navigate = useNavigate();
 
-  // Handle input changes (using e.target.name for radio inputs)
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.id || e.target.name]: e.target.value });
+    setFormData({
+      ...formData,
+      [e.target.name || e.target.id]: e.target.value,
+    });
   };
 
-  // Handle form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -32,37 +35,23 @@ export default function SignIn() {
 
     try {
       setLoading(true);
-      setErrorMessage(null);
 
-      // Determine the API endpoint based on the selected role
       const loginUrl =
         formData.role === "Consultant"
           ? `${import.meta.env.VITE_API_BASE_URL}consultants/login`
           : `${import.meta.env.VITE_API_BASE_URL}users/login`;
 
-      // API call for login
       const response = await axios.post(loginUrl, {
         email: formData.email,
         password: formData.password,
       });
 
-      // Check for an error message in response
-      if (response.data?.msg) {
-        setLoading(false);
-        return Swal.fire({
-          icon: "error",
-          title: "Login Failed!",
-          text: response.data.msg,
-          confirmButtonText: "OK",
-          confirmButtonColor: "#FF0000",
-        });
-      }
-
-      // Handle response based on role; assume API returns "user" for normal logins and "consultant" for consultant login
       let token, userData;
+
       if (formData.role === "Consultant") {
         token = response.data.token;
         const consultant = response.data.consultant;
+
         userData = {
           _id: consultant._id,
           fullName: consultant.name,
@@ -72,6 +61,7 @@ export default function SignIn() {
       } else {
         token = response.data.token;
         const user = response.data.user;
+
         userData = {
           _id: user._id,
           fullName: user.fullName,
@@ -82,174 +72,115 @@ export default function SignIn() {
 
       localStorage.setItem("user", JSON.stringify(userData));
       localStorage.setItem("token", token);
-      setLoading(false);
 
       Swal.fire({
         icon: "success",
         title: "Login Successful!",
-        text: "You have successfully logged in.",
-        confirmButtonText: "OK",
-        confirmButtonColor: "#006400",
       }).then(() => {
-        // Navigate based on the user's roleType
-        switch (userData.roleType) {
-          case "Admin":
-            navigate("/dashboard/profile");
-            break;
-          case "User":
-            navigate("/");
-            break;
-          case "Consultant":
-            navigate("/dashboard/consultant/profile");
-            break;
-          case "Company":
-            navigate("/dashboard/profile");
-            break;
-          case "Institution":
-            navigate("/dashboard/profile");
-            break;
-          default:
-            navigate("/");
-            break;
-        }
+        navigate(
+          userData.roleType === "Consultant"
+            ? "/dashboard/consultant/profile"
+            : "/"
+        );
         window.location.reload();
       });
+
     } catch (error) {
-      setLoading(false);
-      let errorMsg = "Login failed. Please try again.";
-      if (error.response && error.response.data && error.response.data.msg) {
-        errorMsg = error.response.data.msg;
-      }
       Swal.fire({
         icon: "error",
         title: "Login Failed!",
-        text: errorMsg,
-        confirmButtonText: "OK",
-        confirmButtonColor: "#FF0000",
+        text: error.response?.data?.message || error.response?.data?.msg || "Try again",
       });
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center bg-cover bg-center"
-      style={{ backgroundImage: `url(${background})` }}
-    >
-      <div className="flex flex-col items-center p-8 max-w-lg w-full glassmorphism rounded-lg shadow-2xl mx-8 ">
-        <img src={logo} alt="Logo" className="h-16 mb-5" />
-        <div className="text-4xl mb-3 text-center font-serif">LOGIN</div>
-        <hr className="shadow-lg mb-2 w-full bg-white" />
-        <form className="flex flex-col gap-4 w-full" onSubmit={handleSubmit}>
-          {/* Role Selection */}
-          <div className="mb-4">
-            <Label value="Select Role:" className="text-black" />
-            <div className="flex items-center gap-4 mt-2">
-              <label className="inline-flex items-center">
-                <input
-                  type="radio"
-                  name="role"
-                  value="User"
-                  checked={formData.role === "User"}
-                  onChange={handleChange}
-                  className="form-radio"
-                />
-                <span className="ml-2">User</span>
-              </label>
-              <label className="inline-flex items-center">
-                <input
-                  type="radio"
-                  name="role"
-                  value="Consultant"
-                  checked={formData.role === "Consultant"}
-                  onChange={handleChange}
-                  className="form-radio"
-                />
-                <span className="ml-2">Consultant</span>
-              </label>
-              <label className="inline-flex items-center">
-                <input
-                  type="radio"
-                  name="role"
-                  value="Admin"
-                  checked={formData.role === "Admin"}
-                  onChange={handleChange}
-                  className="form-radio"
-                />
-                <span className="ml-2">Admin</span>
-              </label>
-              <label className="inline-flex items-center">
-                <input
-                  type="radio"
-                  name="role"
-                  value="Company"
-                  checked={formData.role === "Company"}
-                  onChange={handleChange}
-                  className="form-radio"
-                />
-                <span className="ml-2">Company</span>
-              </label>
-              <label className="inline-flex items-center">
-                <input
-                  type="radio"
-                  name="role"
-                  value="Institution"
-                  checked={formData.role === "Institution"}
-                  onChange={handleChange}
-                  className="form-radio"
-                />
-                <span className="ml-2">Institute</span>
-              </label>
+    <div className="auth-shell min-h-screen flex items-center justify-center px-4 py-16 transition-all">
+
+      <div className="auth-card card w-full max-w-[720px]">
+
+        <img src={logo} alt="Logo" className="auth-logo h-20 mx-auto mb-5" />
+
+        <h2 className="auth-title text-3xl font-bold text-center mb-2 tracking-wide text-slate-950 dark:text-white">
+          LOGIN
+        </h2>
+        <p className="auth-subtitle mb-7 text-center text-base text-slate-500 dark:text-slate-300">
+          Welcome back to Job Wise
+        </p>
+
+        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+
+          {/* ROLE */}
+          <div className="auth-field">
+            <label className="block mb-2">Select Role</label>
+            <div className="role-row text-sm">
+              {["User", "Consultant", "Admin", "Company", "Institution"].map((role) => (
+                <label
+                  key={role}
+                  className="role-chip flex items-center gap-2 rounded-full border border-[#dfd2c1] bg-[#fbf8f2] px-3 py-2 text-sm text-slate-700 dark:border-slate-600 dark:bg-slate-700 dark:text-white"
+                >
+                  <input
+                    type="radio"
+                    name="role"
+                    value={role}
+                    checked={formData.role === role}
+                    onChange={handleChange}
+                    className="accent-orange-500"
+                  />
+                  <span>{role}</span>
+                </label>
+              ))}
             </div>
           </div>
-          <div>
-            <Label value="Email :" className="text-black" />
-            <TextInput
+
+          {/* EMAIL */}
+          <div className="auth-field">
+            <label>Email</label>
+            <input
               type="email"
-              placeholder="Enter Email Address"
-              id="email"
-              className="mt-1"
-              required
+              name="email"
+              placeholder="Enter Email"
               onChange={handleChange}
+              className="input-modern mt-1"
+              required
             />
           </div>
-          <div>
-            <Label value="Password :" className="text-black" />
-            <TextInput
+
+          {/* PASSWORD */}
+          <div className="auth-field">
+            <label>Password</label>
+            <input
               type="password"
+              name="password"
               placeholder="Enter Password"
-              id="password"
-              className="mt-1"
-              required
               onChange={handleChange}
+              className="input-modern mt-1"
+              required
             />
           </div>
+
+          {/* BUTTON */}
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-orange-500 hover:bg-orange-600 p-3 rounded-lg text-white font-semibold shadow-md transition-all duration-300"
+            className="auth-action btn-primary mt-2"
           >
-            {loading ? (
-              <>
-                <Spinner size="sm" />
-                <span className="pl-3">Loading...</span>
-              </>
-            ) : (
-              "Log In"
-            )}
+            {loading ? <Spinner size="sm" /> : "Log In"}
           </button>
         </form>
-        <div className="flex gap-2 text-sm mt-5 font-serif text-black">
-          <span>Do not have an account?</span>
-          <Link to="/sign-up" className="text-orange-500">
+
+        <p className="auth-switch text-base text-center mt-6 text-slate-600 dark:text-slate-300">
+          Don't have an account?{" "}
+          <Link
+            to="/sign-up"
+            className="font-semibold text-orange-600 hover:text-orange-700"
+          >
             Sign Up
           </Link>
-        </div>
-        {/* Optional Alert display if errorMessage is set */}
-        {errorMessage && (
-          <Alert className="mt-5 w-full" color="failure">
-            {errorMessage}
-          </Alert>
-        )}
+        </p>
+
       </div>
     </div>
   );

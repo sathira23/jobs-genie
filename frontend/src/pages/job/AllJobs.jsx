@@ -75,14 +75,14 @@ export default function AllJobs() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen container mx-auto p-4">
-      <h2 className="text-3xl mb-6 text-center mt-2 text-orange-500 font-bold">
+    <div className="flex flex-col min-h-screen container mx-auto px-4 py-8">
+      <h2 className="mb-8 text-center text-3xl font-extrabold tracking-wide text-orange-500 md:text-4xl">
         Search Jobs
       </h2>
 
       {/* Search Form */}
       <form
-        className="flex flex-col md:flex-row gap-4 mb-6"
+        className="mb-8 flex flex-col gap-4 md:flex-row"
         onSubmit={handleSearch}
       >
         <TextInput
@@ -135,7 +135,7 @@ export default function AllJobs() {
 
         <button
           type="submit"
-          className="w-full md:w-1/4 bg-orange-500 hover:bg-orange-600 p-2 rounded-lg text-white font-semibold shadow-md transition-all duration-300 "
+          className="w-full rounded-lg bg-orange-500 p-2 text-base font-semibold text-white shadow-md transition-all duration-300 hover:bg-orange-600 md:w-1/4"
         >
           {loading ? <Spinner size="sm" /> : "Search"}
         </button>
@@ -147,41 +147,41 @@ export default function AllJobs() {
           <Spinner size="xl" />
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {jobs.length > 0 ? (
             jobs.map((job) => (
               <Card
                 key={job._id}
-                className="bg-white shadow-md hover:shadow-lg transition-shadow duration-300"
+                className="border border-gray-200 bg-white shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-slate-600 dark:bg-slate-800"
               >
-                <div className="flex justify-center mb-2">
+                <div className="mb-5 flex h-44 items-center justify-center rounded-lg bg-slate-50 p-4 dark:bg-slate-900/70">
                   <img
                     src={
                       job.companyId.logo || "https://via.placeholder.com/150"
                     }
                     alt="Company Logo"
-                    className="w-auto h-40 rounded-lg object-contain"
+                    className="max-h-36 w-auto rounded-lg object-contain"
                   />
                 </div>
-                <div>
-                  <h5 className="text-xl font-semibold text-gray-800">
+                <div className="space-y-1">
+                  <h5 className="text-2xl font-bold text-gray-900 dark:text-white">
                     {job.title}
                   </h5>
-                  <p className="text-sm text-gray-500">
+                  <p className="text-base font-medium text-gray-600 dark:text-slate-200">
                     {job.companyId.companyName}
                   </p>
-                  <p className="text-sm text-gray-500">{job.location}</p>
-                  <p className="text-sm text-gray-600 ">{job.category}</p>
-                  <p className="text-sm text-gray-600 ">
+                  <p className="text-base text-gray-600 dark:text-slate-300">{job.location}</p>
+                  <p className="text-base text-gray-600 dark:text-slate-300">{job.category}</p>
+                  <p className="text-base text-gray-600 dark:text-slate-300">
                     {job.experienceYears} Years Experience
                   </p>
-                  <p className="text-sm text-gray-600 ">
+                  <p className="text-base text-gray-600 dark:text-slate-300">
                     Salary: {job.salaryRange}
                   </p>
                 </div>
                 <Button
                   onClick={() => handleJobClick(job._id)}
-                  className="w-full bg-orange-500 text-white hover:bg-orange-600"
+                  className="mt-4 w-full bg-orange-500 text-base font-semibold text-white hover:bg-orange-600"
                 >
                   View Details
                 </Button>

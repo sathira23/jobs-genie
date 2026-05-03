@@ -1,27 +1,22 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { TextInput, Select } from "flowbite-react";
-import { Alert, Label, Spinner } from "flowbite-react";
+import { Spinner } from "flowbite-react";
 import axios from "axios";
 import Swal from "sweetalert2";
 import logo from "../../assets/public/logo.png";
-import background from "../../assets/public/background.png";
 
 export default function SignUp() {
   const [formData, setFormData] = useState({ roleType: "User" });
-  const [errorMessage, setErrorMessage] = useState(null);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  // Controlled Component Pattern: Manage input state
   const handleChange = (e) => {
     setFormData({
       ...formData,
-      [e.target.id || e.target.name]: e.target.value.trim(),
+      [e.target.name || e.target.id]: e.target.value,
     });
   };
 
-  // Handle form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -35,124 +30,104 @@ export default function SignUp() {
         icon: "error",
         title: "Missing Fields",
         text: "Please fill out all fields.",
-        confirmButtonText: "OK",
-        confirmButtonColor: "red",
       });
     }
 
     try {
       setLoading(true);
-      setErrorMessage(null);
-      // Send form data to the server for registration
-      const response = await axios.post(
-        `${import.meta.env.VITE_API_BASE_URL}users/register`,
-        formData
-      );
-      const data = response.data;
 
-      if (response.status !== 201 || data.success === false) {
-        return Swal.fire({
-          icon: "error",
-          title: "Registration Failed",
-          text: data.message || "Something went wrong. Please try again.",
-          confirmButtonText: "OK",
-          confirmButtonColor: "red",
-        });
+      const registerUrl =
+        formData.roleType === "Consultant"
+          ? `${import.meta.env.VITE_API_BASE_URL}consultants/register`
+          : `${import.meta.env.VITE_API_BASE_URL}users/register`;
+
+      const response = await axios.post(registerUrl, formData);
+
+      if (response.status !== 201) {
+        throw new Error("Registration failed");
       }
 
-      setLoading(false);
-
-      // Show success alert
       Swal.fire({
         icon: "success",
         title: "Account Created!",
-        text: "Your account has been successfully created.",
-        confirmButtonText: "OK",
-        confirmButtonColor: "green",
       }).then(() => {
         navigate("/sign-in");
       });
-    } catch (error) {
-      setLoading(false);
 
-      // Check if error has a response object and handle accordingly
-      if (error.response) {
-        Swal.fire({
-          icon: "error",
-          title: "Error",
-          text:
-            error.response.data.message || "Server error. Please try again.",
-          confirmButtonText: "OK",
-          confirmButtonColor: "red",
-        });
-      } else {
-        Swal.fire({
-          icon: "error",
-          title: "Error",
-          text: "Server error. Please try again.",
-          confirmButtonText: "OK",
-          confirmButtonColor: "red",
-        });
-      }
+    } catch (error) {
+      Swal.fire({
+        icon: "error",
+        title: "Error",
+        text:
+          error.response?.data?.message || "Server error. Try again.",
+      });
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center bg-cover bg-center"
-      style={{
-        backgroundImage: `url(${background})`,
-      }}
-    >
-      <div className="flex flex-col items-center p-8 max-w-lg w-full glassmorphism rounded-lg shadow-lg mx-8">
-        <img src={logo} alt="Logo" className="h-16 mb-5" />
-        <div className="text-4xl mb-3 text-center font-serif">
+    <div className="auth-shell min-h-screen flex items-center justify-center px-4 py-16 transition-all">
+
+      <div className="auth-card card w-full max-w-[720px]">
+
+        <img src={logo} alt="Logo" className="auth-logo h-20 mx-auto mb-5" />
+
+        <h2 className="auth-title text-3xl font-bold text-center mb-2 tracking-wide text-slate-950 dark:text-white">
           CREATE ACCOUNT
-        </div>
-        <hr className="shadow-lg mb-2 w-full bg-white" />
-        <form className="flex flex-col gap-4 w-full" onSubmit={handleSubmit}>
-          <div>
-            <Label value="Full Name :" className="text-black" />
-            <TextInput
+        </h2>
+        <p className="auth-subtitle mb-7 text-center text-base text-slate-500 dark:text-slate-300">
+          Start your Job Wise journey
+        </p>
+
+        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+
+          {/* FULL NAME */}
+          <div className="auth-field">
+            <label>Full Name</label>
+            <input
               type="text"
+              name="fullName"
               placeholder="Enter Full Name"
-              id="fullName"
-              className="mt-1"
-              required
               onChange={handleChange}
+              className="input-modern mt-1"
+              required
             />
           </div>
-          <div>
-            <Label value="Email :" className="text-black" />
-            <TextInput
+
+          {/* EMAIL */}
+          <div className="auth-field">
+            <label>Email</label>
+            <input
               type="email"
-              placeholder="Enter Email Address"
-              id="email"
-              className="mt-1"
+              name="email"
+              placeholder="Enter Email"
               onChange={handleChange}
+              className="input-modern mt-1"
               required
-              pattern="[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
-              title="Enter Valid Email Address"
             />
           </div>
-          <div>
-            <Label value="Password :" className="text-black" />
-            <TextInput
+
+          {/* PASSWORD */}
+          <div className="auth-field">
+            <label>Password</label>
+            <input
               type="password"
+              name="password"
               placeholder="Enter Password"
-              id="password"
-              className="mt-1"
-              required
               onChange={handleChange}
+              className="input-modern mt-1"
+              required
             />
           </div>
-          <div>
-            <Label value="User Type :" className="text-black" />
-            <Select
+
+          {/* ROLE */}
+          <div className="auth-field">
+            <label>User Type</label>
+            <select
               name="roleType"
-              className="mt-1"
               onChange={handleChange}
-              required
+              className="input-modern mt-1"
               defaultValue="User"
             >
               <option value="User">User</option>
@@ -160,34 +135,30 @@ export default function SignUp() {
               <option value="Consultant">Consultant</option>
               <option value="Company">Company</option>
               <option value="Institution">Institution</option>
-            </Select>
+            </select>
           </div>
+
+          {/* BUTTON */}
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-orange-500 hover:bg-orange-600 p-3 rounded-lg text-white font-semibold shadow-md transition-all duration-300"
+            className="auth-action btn-primary mt-2"
           >
-            {loading ? (
-              <>
-                <Spinner size="sm" />
-                <span className="pl-3">Loading...</span>
-              </>
-            ) : (
-              "Create Account"
-            )}
+            {loading ? <Spinner size="sm" /> : "Create Account"}
           </button>
+
         </form>
-        <div className="flex gap-2 text-sm mt-5 text-black">
-          <span>Have an account?</span>
-          <Link to="/sign-in" className="text-orange-500">
+
+        <p className="auth-switch text-base text-center mt-6 text-slate-600 dark:text-slate-300">
+          Already have an account?{" "}
+          <Link
+            to="/sign-in"
+            className="font-semibold text-orange-600 hover:text-orange-700"
+          >
             Sign In
           </Link>
-        </div>
-        {errorMessage && (
-          <Alert className="mt-5 w-full" color="failure">
-            {errorMessage}
-          </Alert>
-        )}
+        </p>
+
       </div>
     </div>
   );

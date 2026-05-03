@@ -1,9 +1,29 @@
-const User = require("../models/user.model");
+// Dependencies
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
+
+// Models
+const User = require("../models/user.model");
+
+// Config
 const cloudinary = require("../config/cloudinary.config");
 
-// Register user
+/**
+ * Remove duplicate IDs from array
+ */
+const dedupeIds = (ids = []) => {
+  const seen = new Set();
+  return ids.filter((id) => {
+    const key = id.toString();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
+
+/**
+ * Register a new user account
+ */
 exports.register = async (req, res) => {
   const { fullName, email, password, roleType } = req.body;
 
@@ -25,7 +45,6 @@ exports.register = async (req, res) => {
 
   try {
     await user.save();
-
     res.status(201).json({ message: "User created", user });
   } catch (error) {
     console.error(error);
@@ -33,7 +52,9 @@ exports.register = async (req, res) => {
   }
 };
 
-// Login user
+/**
+ * Authenticate user and generate JWT token
+ */
 exports.login = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -67,7 +88,9 @@ exports.login = async (req, res) => {
   }
 };
 
-// Get user details
+/**
+ * Retrieve current user details with friends list
+ */
 exports.getUserDetails = async (req, res) => {
   try {
     const user = await User.findById(req.user.id).populate(
@@ -77,7 +100,7 @@ exports.getUserDetails = async (req, res) => {
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
-    res.status(200).json(user); // Send user details along with their friends
+    res.status(200).json(user);
   } catch (error) {
     res
       .status(500)
@@ -85,7 +108,9 @@ exports.getUserDetails = async (req, res) => {
   }
 };
 
-// Update user profile
+/**
+ * Update user profile information
+ */
 exports.updateProfile = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -98,10 +123,9 @@ exports.updateProfile = async (req, res) => {
     if (age) updates.age = age;
     if (gender) updates.gender = gender;
 
-    // Handle profile picture upload to Cloudinary (or locally if required)
+    // Handle profile picture upload to Cloudinary
     if (req.files && req.files.profilePicture) {
       const profilePicFile = req.files.profilePicture[0];
-      // Upload to Cloudinary and set URL (if you prefer Cloudinary for images)
       const uploadResponse = await cloudinary.uploader.upload(
         profilePicFile.path,
         {
@@ -114,14 +138,11 @@ exports.updateProfile = async (req, res) => {
 
     // Handle resume PDF upload to backend local storage
     if (req.files && req.files.resume) {
-      // Instead of uploading to Cloudinary, simply get the resume file path
       const resumeFile = req.files.resume[0];
-      // The resume field will store the relative path, for example: "uploads/filename.pdf"
-      // Ensure your express app is configured to serve static files from the uploads folder.
       updates.resume = resumeFile.path;
     }
 
-    // If a new password is provided, hash it
+    // Hash new password if provided
     if (password) {
       updates.password = await bcrypt.hash(password, 10);
     }
@@ -148,10 +169,12 @@ exports.updateProfile = async (req, res) => {
   }
 };
 
-// Get all users (excluding password)
+/**
+ * Retrieve all users excluding password field
+ */
 exports.getAllUsers = async (req, res) => {
   try {
-    const users = await User.find().select("-password");
+    const users = await User.find({ roleType: "User" }).select("-password");
     res.status(200).json(users);
   } catch (error) {
     res
@@ -160,11 +183,12 @@ exports.getAllUsers = async (req, res) => {
   }
 };
 
-// Delete user profile
+/**
+ * Delete user profile permanently
+ */
 exports.deleteProfile = async (req, res) => {
   try {
     const userId = req.user.id;
-
     const deletedUser = await User.findByIdAndDelete(userId);
 
     if (!deletedUser) {
@@ -179,7 +203,9 @@ exports.deleteProfile = async (req, res) => {
   }
 };
 
-// Send friend request
+/**
+ * Send a friend request to another user
+ */
 exports.sendFriendRequest = async (req, res) => {
   const { friendId } = req.body;
 
@@ -187,7 +213,11 @@ exports.sendFriendRequest = async (req, res) => {
     const user = await User.findById(req.user.id);
     const friend = await User.findById(friendId);
 
-    if (!friend) {
+    if (!user || user.roleType !== "User") {
+      return res.status(403).json({ message: "Only users can send friend requests" });
+    }
+
+    if (!friend || friend.roleType !== "User") {
       return res.status(404).json({ message: "Friend not found" });
     }
 
@@ -199,14 +229,16 @@ exports.sendFriendRequest = async (req, res) => {
     }
 
     // Check if the friend already has our user id in their friendRequests array
-    if (friend.friendRequests.includes(user._id)) {
+    if (friend.friendRequests.some((id) => id.toString() === user._id.toString())) {
       return res.status(400).json({ message: "Friend request already sent" });
     }
 
-    // Add our user id to the target user's friendRequests array
-    friend.friendRequests.push(user._id);
+    if (friend.friends.some((id) => id.toString() === user._id.toString())) {
+      return res.status(400).json({ message: "You are already friends" });
+    }
 
-    // Save the friend document
+    // Add user id to the target user's friendRequests array
+    friend.friendRequests.push(user._id);
     await friend.save();
 
     res.json({ message: "Friend request sent" });
@@ -218,16 +250,32 @@ exports.sendFriendRequest = async (req, res) => {
   }
 };
 
-// Accept friend request
+/**
+ * Accept a pending friend request
+ */
 exports.acceptFriendRequest = async (req, res) => {
   const { friendId } = req.body;
   const user = await User.findById(req.user.id);
   const friend = await User.findById(friendId);
 
-  if (!friend) return res.status(404).json({ message: "Friend not found" });
+  if (!user || user.roleType !== "User") {
+    return res.status(403).json({ message: "Only users can accept friend requests" });
+  }
 
-  user.friends.push(friendId);
-  friend.friends.push(user._id);
+  if (!friend || friend.roleType !== "User") {
+    return res.status(404).json({ message: "Friend not found" });
+  }
+
+  const hasPendingRequest = user.friendRequests.some(
+    (id) => id.toString() === friendId
+  );
+
+  if (!hasPendingRequest) {
+    return res.status(400).json({ message: "Friend request not found" });
+  }
+
+  user.friends = dedupeIds([...user.friends, friend._id]);
+  friend.friends = dedupeIds([...friend.friends, user._id]);
 
   user.friendRequests = user.friendRequests.filter(
     (id) => id.toString() !== friendId
@@ -238,7 +286,9 @@ exports.acceptFriendRequest = async (req, res) => {
   res.json({ message: "Friend request accepted" });
 };
 
-// Get friend requests for the authenticated user
+/**
+ * Retrieve all pending friend requests for authenticated user
+ */
 exports.getFriendRequests = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -247,14 +297,18 @@ exports.getFriendRequests = async (req, res) => {
     const user = await User.findById(userId).populate(
       "friendRequests",
       "-password"
-    ); // Exclude password field from results
+    );
 
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
 
+    if (user.roleType !== "User") {
+      return res.status(403).json({ message: "Friend requests are only available for users" });
+    }
+
     // Return the list of users who sent the friend request
-    res.status(200).json(user.friendRequests); // Send friend requests
+    res.status(200).json(user.friendRequests);
   } catch (error) {
     res.status(500).json({
       message: "Error fetching friend requests",
@@ -278,8 +332,22 @@ exports.getFriends = async (req, res) => {
       return res.status(404).json({ message: "User not found" });
     }
 
+    if (user.roleType !== "User") {
+      return res.status(403).json({ message: "Friends are only available for users" });
+    }
+
     // Return the friends list
-    res.status(200).json(user.friends);
+    const uniqueFriends = [];
+    const seen = new Set();
+    for (const friend of user.friends) {
+      const key = friend._id.toString();
+      if (!seen.has(key)) {
+        seen.add(key);
+        uniqueFriends.push(friend);
+      }
+    }
+
+    res.status(200).json(uniqueFriends);
   } catch (err) {
     res
       .status(500)

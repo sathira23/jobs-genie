@@ -4,6 +4,7 @@ import axios from "axios";
 import { TextInput, Label, Spinner, Textarea } from "flowbite-react";
 import Swal from "sweetalert2";
 import DashboardLayout from "../../components/dashboard/DashboardLayout";
+import { onlyNumbers } from "../../utils/numberValidation";
 
 export default function UpdateConsultant() {
   const { id } = useParams(); // consultant id
@@ -68,9 +69,12 @@ export default function UpdateConsultant() {
 
   // Handle text input changes
   const handleChange = (e) => {
+    const value =
+      e.target.name === "phone" ? onlyNumbers(e.target.value) : e.target.value;
+
     setFormData({
       ...formData,
-      [e.target.name]: e.target.value,
+      [e.target.name]: value,
     });
   };
 
@@ -209,12 +213,15 @@ export default function UpdateConsultant() {
             <div className="mb-4">
               <Label value="Phone" className="text-black" />
               <TextInput
-                type="text"
+                type="tel"
                 placeholder="Enter Phone Number"
                 name="phone"
                 value={formData.phone}
                 onChange={handleChange}
                 required
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={15}
                 className="mt-1 w-full"
               />
             </div>

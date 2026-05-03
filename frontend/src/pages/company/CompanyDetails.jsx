@@ -3,6 +3,7 @@ import axios from "axios";
 import { TextInput, Label, Spinner } from "flowbite-react";
 import Swal from "sweetalert2";
 import DashboardLayout from "../../components/dashboard/DashboardLayout";
+import { onlyNumbers } from "../../utils/numberValidation";
 
 export default function CompanyDetails() {
   const [companyDetails, setCompanyDetails] = useState({
@@ -49,9 +50,12 @@ export default function CompanyDetails() {
   }, []);
 
   const handleChange = (e) => {
+    const value =
+      e.target.name === "phone" ? onlyNumbers(e.target.value) : e.target.value;
+
     setCompanyDetails({
       ...companyDetails,
-      [e.target.name]: e.target.value,
+      [e.target.name]: value,
     });
   };
 
@@ -160,11 +164,15 @@ export default function CompanyDetails() {
             <div className="mb-4">
               <Label value="Phone Number" />
               <TextInput
+                type="tel"
                 name="phone"
                 value={companyDetails.phone}
                 onChange={handleChange}
                 required
                 placeholder="Enter Phone Number"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={15}
                 className="w-full"
               />
             </div>

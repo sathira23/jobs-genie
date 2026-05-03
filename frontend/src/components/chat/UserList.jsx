@@ -4,6 +4,16 @@ import axios from "axios";
 import { Button, Card, Tooltip } from "flowbite-react";
 import Swal from "sweetalert2";
 
+const dedupeById = (items = []) => {
+  const seen = new Set();
+  return items.filter((item) => {
+    const key = item?._id;
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
+
 const UserRequests = () => {
   const [users, setUsers] = useState([]);
   const [friends, setFriends] = useState([]);
@@ -26,8 +36,10 @@ const UserRequests = () => {
 
         if (response.data) {
           setUserDetails(response.data);
-          setFriends(response.data.friends);
-          setFriendRequests(response.data.friendRequests);
+          setFriends(dedupeById(response.data.friends || []));
+          setFriendRequests([
+            ...new Set((response.data.friendRequests || []).map((id) => id.toString())),
+          ]);
         }
       } catch (err) {
         setError("Failed to load user details");
@@ -47,7 +59,7 @@ const UserRequests = () => {
         );
 
         if (Array.isArray(response.data)) {
-          setUsers(response.data);
+          setUsers(dedupeById(response.data));
         } else {
           setError("Invalid data received.");
         }
@@ -78,6 +90,7 @@ const UserRequests = () => {
         icon: "success",
         confirmButtonText: "Cool",
       });
+      setFriendRequests((prev) => [...new Set([...prev, friendId])]);
     } catch (err) {
       Swal.fire({
         title: "Oops...",
@@ -92,12 +105,12 @@ const UserRequests = () => {
   const otherUsers = users.filter(
     (user) =>
       !friends.some((friend) => friend._id === user._id) && // Not a friend
-      !friendRequests.some((request) => request === user._id) && // Not a pending request
+      !friendRequests.some((request) => request.toString() === user._id) && // Not a pending request
       user._id !== userDetails?._id // Exclude the current user
   );
 
   return (
-    <div className="flex flex-col mb-8 bg-slate-200 p-6 rounded-lg shadow-md">
+    <div className="mb-8 flex flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-md dark:border-slate-700 dark:bg-slate-800">
       <h2 className="text-3xl font-bold mb-4 text-orange-500">Available Users</h2>
 
       {error && <p className="text-red-500 mb-4">{error}</p>}
@@ -127,7 +140,7 @@ const UserRequests = () => {
             </Card>
           ))
         ) : (
-          <p>No friends found</p>
+          <p className="text-gray-500 dark:text-slate-300">No friends found</p>
         )}
       </div>
 
@@ -158,7 +171,7 @@ const UserRequests = () => {
             ) : null;
           })
         ) : (
-          <p>No pending friend requests</p>
+          <p className="text-gray-500 dark:text-slate-300">No pending friend requests</p>
         )}
       </div>
 

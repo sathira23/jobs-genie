@@ -16,11 +16,11 @@ const consultantSchema = new Schema(
     },
     phone: {
       type: String,
-      required: true,
+      default: "",
     },
     specialization: {
       type: String,
-      required: true,
+      default: "",
     },
     bio: {
       type: String,
@@ -36,7 +36,7 @@ const consultantSchema = new Schema(
     },
     fee: {
       type: Number,
-      required: true,
+      default: 0,
     },
     availability: {
       type: Boolean,

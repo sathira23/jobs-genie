@@ -1,7 +1,51 @@
 const Consultant = require("../models/consultant.model");
+const User = require("../models/user.model");
 const cloudinary = require("cloudinary").v2;
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
+
+// Register a Consultant from the public sign-up page
+exports.registerConsultant = async (req, res) => {
+  try {
+    const { fullName, name, email, password } = req.body;
+
+    if (!email || !password || (!fullName && !name)) {
+      return res.status(400).json({ message: "Name, email, and password are required." });
+    }
+
+    const existingConsultant = await Consultant.findOne({ email });
+    if (existingConsultant) {
+      return res.status(400).json({ message: "A consultant with that email already exists." });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const consultant = new Consultant({
+      name: name || fullName,
+      email,
+      password: hashedPassword,
+    });
+
+    await consultant.save();
+
+    res.status(201).json({
+      message: "Consultant created",
+      consultant,
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(400).json({
+        message: "A consultant with that email already exists.",
+        error: error.message,
+      });
+    }
+    console.error(error);
+    res.status(500).json({
+      message: "Error creating consultant",
+      error: error.message,
+    });
+  }
+};
 
 // Create a Consultant (Admin Only)
 exports.createConsultant = async (req, res) => {
@@ -75,9 +119,24 @@ exports.consultantLogin = async (req, res) => {
     const { email, password } = req.body;
 
     // Find consultant by email
-    const consultant = await Consultant.findOne({ email });
+    let consultant = await Consultant.findOne({ email });
     if (!consultant) {
-      return res.status(400).json({ message: "Invalid email or password" });
+      const user = await User.findOne({ email });
+      if (!user || user.roleType !== "Consultant") {
+        return res.status(400).json({ message: "Invalid email or password" });
+      }
+
+      const isUserPasswordValid = await bcrypt.compare(password, user.password);
+      if (!isUserPasswordValid) {
+        return res.status(400).json({ message: "Invalid email or password" });
+      }
+
+      consultant = await Consultant.create({
+        name: user.fullName,
+        email: user.email,
+        profilePicture: user.profilePicture || "",
+        password: user.password,
+      });
     }
 
     // Compare provided password with hashed password
@@ -117,6 +176,37 @@ exports.getConsultants = async (req, res) => {
     res
       .status(500)
       .json({ message: "Error fetching consultants", error: error.message });
+  }
+};
+
+// Get logged-in Consultant profile
+exports.getMyConsultantProfile = async (req, res) => {
+  try {
+    let consultant = await Consultant.findById(req.user.id);
+
+    if (!consultant) {
+      const user = await User.findById(req.user.id);
+      if (!user || user.roleType !== "Consultant") {
+        return res.status(404).json({ message: "Consultant not found" });
+      }
+
+      consultant = await Consultant.findOne({ email: user.email });
+      if (!consultant) {
+        consultant = await Consultant.create({
+          name: user.fullName,
+          email: user.email,
+          profilePicture: user.profilePicture || "",
+          password: user.password,
+        });
+      }
+    }
+
+    res.status(200).json({ consultant });
+  } catch (error) {
+    console.error(error);
+    res
+      .status(500)
+      .json({ message: "Error fetching consultant", error: error.message });
   }
 };
 

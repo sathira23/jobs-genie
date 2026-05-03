@@ -167,49 +167,57 @@ export default function ConsultantDetailsBooking() {
   }
 
   return (
-    <div className="flex min-h-screen container mx-auto p-8">
-      <div className="max-w-3xl mx-auto p-6 bg-white shadow-md rounded-md">
-        <h2 className="text-3xl font-bold mb-4 text-center">
+    <div className="container mx-auto flex min-h-screen px-4 py-8">
+      <div className="mx-auto w-full max-w-5xl rounded-lg border border-gray-200 bg-white p-6 shadow-xl dark:border-slate-600 dark:bg-slate-800">
+        <h2 className="mb-6 text-center text-3xl font-extrabold tracking-wide text-orange-500 md:text-4xl">
           Consultant Details
         </h2>
-        <div className="w-96 h-auto mb-4 md:mb-0 md:mx-auto">
+        <div className="mx-auto mb-8 max-w-2xl overflow-hidden rounded-lg bg-slate-50 dark:bg-slate-900/70">
           <img
             src={consultant.profilePicture || "https://via.placeholder.com/150"}
             alt={consultant.name}
-            className="w-full h-full object-cover rounded-lg  mx-auto"
+            className="h-72 w-full object-cover"
           />
         </div>
-        <div className="flex flex-col md:flex-row items-center">
-          <div className="flex-1 space-y-2 mt-8">
-            <p>
-              <strong>Name:</strong> {consultant.name}
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="space-y-3 text-base text-gray-700 dark:text-slate-200">
+            <p className="rounded-lg bg-slate-50 p-3 dark:bg-slate-900/60">
+              <strong className="text-gray-900 dark:text-white">Name:</strong>{" "}
+              {consultant.name}
             </p>
-            <p>
-              <strong>Email:</strong> {consultant.email}
+            <p className="rounded-lg bg-slate-50 p-3 dark:bg-slate-900/60">
+              <strong className="text-gray-900 dark:text-white">Email:</strong>{" "}
+              {consultant.email}
             </p>
-            <p>
-              <strong>Phone:</strong> {consultant.phone}
+            <p className="rounded-lg bg-slate-50 p-3 dark:bg-slate-900/60">
+              <strong className="text-gray-900 dark:text-white">Phone:</strong>{" "}
+              {consultant.phone || "Not added"}
             </p>
-            <p>
-              <strong>Specialization:</strong> {consultant.specialization}
+            <p className="rounded-lg bg-slate-50 p-3 dark:bg-slate-900/60">
+              <strong className="text-gray-900 dark:text-white">Specialization:</strong>{" "}
+              {consultant.specialization || "Not added"}
             </p>
-            <p>
-              <strong>Fee:</strong> ${consultant.fee}
+          </div>
+          <div className="space-y-3 text-base text-gray-700 dark:text-slate-200">
+            <p className="rounded-lg bg-slate-50 p-3 dark:bg-slate-900/60">
+              <strong className="text-gray-900 dark:text-white">Fee:</strong>{" "}
+              ${consultant.fee || 0}
             </p>
-            <p>
-              <strong>Availability:</strong>{" "}
+            <p className="rounded-lg bg-slate-50 p-3 dark:bg-slate-900/60">
+              <strong className="text-gray-900 dark:text-white">Availability:</strong>{" "}
               {consultant.availability ? "Available" : "Not Available"}
             </p>
-            <p>
-              <strong>Bio:</strong> {consultant.bio}
+            <p className="rounded-lg bg-slate-50 p-3 leading-7 dark:bg-slate-900/60">
+              <strong className="text-gray-900 dark:text-white">Bio:</strong>{" "}
+              {consultant.bio || "Not added"}
             </p>
           </div>
         </div>
 
         {/* Show booking details if an existing booking for this consultant by the current user is found */}
         {existingBooking ? (
-          <div className="mt-6 p-4 border border-green-400 rounded-md">
-            <p className="font-bold text-green-600">Already Booked</p>
+          <div className="mt-6 rounded-lg border border-green-400 bg-green-50 p-4 text-gray-800 dark:bg-green-950/40 dark:text-slate-100">
+            <p className="font-bold text-green-700 dark:text-green-300">Already Booked</p>
             <p>
               <strong>Date:</strong>{" "}
               {new Date(existingBooking.bookingDate).toLocaleDateString()}
@@ -230,7 +238,7 @@ export default function ConsultantDetailsBooking() {
           <div className="mt-6">
             <Button
               onClick={() => setModalOpen(true)}
-              className="bg-orange-500 hover:bg-orange-600 w-full"
+              className="w-full bg-orange-500 text-base font-semibold hover:bg-orange-600"
             >
               Book Consultant
             </Button>
